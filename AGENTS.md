@@ -136,7 +136,7 @@ curl -s -H "Authorization: token $GITEE_TOKEN" \
 `stage` ×5 → `publish`：
 
 1. `node scripts/stage.mjs --platform` 生成下载清单；
-2. `gh release download` 取包,**按扩展名**解压：`.zip` 用 `unzip -d`,`.tar.gz`/`.tgz` 用 `tar -C`；
+2. `gh release download` 取包,**按扩展名**解压：`.zip` 用 `unzip -d`（Windows runner 的 Git bash 已不带 `unzip`,改用 `/c/Windows/System32/tar.exe -xf`）,`.tar.gz`/`.tgz` 用 `tar -C`;
    注意 `unzip -d` 会建目标目录,`tar -C` 不会（工作流里已有 `mkdir -p "$tmp/out"`,别删）；
 3. `build-catalog.mjs --require-all` 算 `size`/`sha256`/`urls`,缺任何平台直接失败；
 4. `ajv` 按 `schema/catalog.schema.json` 校验（`urls` 必须 `https://`）；
@@ -160,6 +160,7 @@ curl -s -H "Authorization: token $GITEE_TOKEN" \
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | `tar: .../out: Cannot open: No such file` | `tar -C` 目标目录不存在 | 确认 `release.yml` 里有 `mkdir -p "$tmp/out"` |
+| Windows stage 报 `unzip: command not found` | windows-latest 的 Git bash 不再自带 `unzip` | 工作流已改为 Windows 用 `/c/Windows/System32/tar.exe` 解压 zip |
 | `gh release download` 报找不到资产 | tag 或资产名错（上游改了命名） | 回 §3 Step 1/2 重新核对 |
 | `build-catalog: no staged binary for <name>/<platform>` | 该平台 stage job 失败或资产漏下 | 看 `--log-failed`,修 stage |
 | schema validate 失败 | 一般不是 catalog 的问题,而是 `plugin.json` 的 `file`/平台键非法 | 按 schema 修正后重跑 |
