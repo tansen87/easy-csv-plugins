@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-21T07:37:28Z",
+  "generatedAt": "2026-12-17T11:53:29Z",
   "plugins": [
     {
       "name": "xan",
@@ -63,49 +63,49 @@
       "homepage": "https://duckdb.org",
       "license": "MIT",
       "required": false,
-      "version": "2.0.1",
+      "version": "1.5.6",
       "versionArgs": [
         "-version"
       ],
       "assets": {
         "windows-x86_64": {
           "file": "duckdb.exe",
-          "size": 62862632,
-          "sha256": "b2b1e558a07c2a5978d01b52b1738b1573019b79b701e497a1a11631324cd924",
+          "size": 37043496,
+          "sha256": "2c6a856516a9efb863482a9146242eba5ad919029a082ff773f4770ae0a7816b",
           "urls": [
-            "https://github.com/tansen87/easy-csv-plugins/releases/download/duckdb-v2.0.1/duckdb-2.0.1-windows-x86_64.exe"
+            "https://github.com/tansen87/easy-csv-plugins/releases/download/duckdb-v1.5.6/duckdb-1.5.6-windows-x86_64.exe"
           ]
         },
         "macos-aarch64": {
           "file": "duckdb",
-          "size": 66039328,
-          "sha256": "509638bcbc80874928959b3e5841d2fc32f9cc0302eec5438b87fdeb3f82f7f3",
+          "size": 57516288,
+          "sha256": "7d15b2aaf6be05212ada5f99fe79e0b83e63b7ed91e7e422c0b925278e9e0c39",
           "urls": [
-            "https://github.com/tansen87/easy-csv-plugins/releases/download/duckdb-v2.0.1/duckdb-2.0.1-macos-aarch64"
+            "https://github.com/tansen87/easy-csv-plugins/releases/download/duckdb-v1.5.6/duckdb-1.5.6-macos-aarch64"
           ]
         },
         "macos-x86_64": {
           "file": "duckdb",
-          "size": 68885776,
-          "sha256": "53fe478459642df97f890a4a34422c5692f9ee1fe9b32e4a53513f7b01a128c4",
+          "size": 60041504,
+          "sha256": "ad4eda7e81a9f3c2de218c00232dc08a78b819c1c98c0d6d847cf1b42e76c6e8",
           "urls": [
-            "https://github.com/tansen87/easy-csv-plugins/releases/download/duckdb-v2.0.1/duckdb-2.0.1-macos-x86_64"
+            "https://github.com/tansen87/easy-csv-plugins/releases/download/duckdb-v1.5.6/duckdb-1.5.6-macos-x86_64"
           ]
         },
         "linux-x86_64-gnu": {
           "file": "duckdb",
-          "size": 78117056,
-          "sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+          "size": 61932504,
+          "sha256": "61238cfbe9dfeaad4bcfcd8a48f6f7123dae2e9603aaadb1f77a4217aeb8980c",
           "urls": [
-            "https://github.com/tansen87/easy-csv-plugins/releases/download/duckdb-v2.0.1/duckdb-2.0.1-linux-x86_64-gnu"
+            "https://github.com/tansen87/easy-csv-plugins/releases/download/duckdb-v1.5.6/duckdb-1.5.6-linux-x86_64-gnu"
           ]
         },
         "linux-aarch64-gnu": {
           "file": "duckdb",
-          "size": 75508568,
-          "sha256": "d889f0b27a8f601ec6a83b76806509de8269c0d9f07966cd6d9460ef07a07627",
+          "size": 54304672,
+          "sha256": "c0ac0b79e243ee312b3af29c34ac0b94e518aa44c4345036d5d96c1c042c9d48",
           "urls": [
-            "https://github.com/tansen87/easy-csv-plugins/releases/download/duckdb-v2.0.1/duckdb-2.0.1-linux-aarch64-gnu"
+            "https://github.com/tansen87/easy-csv-plugins/releases/download/duckdb-v1.5.6/duckdb-1.5.6-linux-aarch64-gnu"
           ]
         }
       }
@@ -125,7 +125,7 @@
         "windows-x86_64": {
           "file": "pinyin.exe",
           "size": 1268224,
-          "sha256": "3bf9710f7a4e623f84a90e99d04c76809df4a890715e7520b9b5e02e5882a4c4",
+          "sha256": "7236094eb105e6aea19df40a94d72b3b54c6636d282615a94e99c5d06c9d9029",
           "urls": [
             "https://github.com/tansen87/easy-csv-plugins/releases/download/pinyin-v0.1.0/pinyin-0.1.0-windows-x86_64.exe"
           ]
@@ -133,7 +133,7 @@
         "macos-aarch64": {
           "file": "pinyin",
           "size": 1253248,
-          "sha256": "216efdb0236a2cecfad8852ab1d1aaacb9b5780b0001f91099467639df38c433",
+          "sha256": "a6fc8b44bedeadea9d0df2a86d82e39b754018b0761343549e25f723470ba912",
           "urls": [
             "https://github.com/tansen87/easy-csv-plugins/releases/download/pinyin-v0.1.0/pinyin-0.1.0-macos-aarch64"
           ]
@@ -141,15 +141,15 @@
         "macos-x86_64": {
           "file": "pinyin",
           "size": 1280360,
-          "sha256": "80bc82055591517c43003d0457efa03ac405d38187124d74e1159fe1f1c5ac0c",
+          "sha256": "d67432645967d76e6a14911ba177f3e7dc19695d7ba42fb6d85f8f20d35a9eec",
           "urls": [
             "https://github.com/tansen87/easy-csv-plugins/releases/download/pinyin-v0.1.0/pinyin-0.1.0-macos-x86_64"
           ]
         },
         "linux-x86_64-gnu": {
           "file": "pinyin",
-          "size": 1465448,
-          "sha256": "b3d133e23215920e27c97a4e963c9dc9bdf637cda34bbd0fb82be62d748e608f",
+          "size": 1465432,
+          "sha256": "7f963abd213afeea51b8704327871f4fe9d4ee21731acc46816a87d8994b1124",
           "urls": [
             "https://github.com/tansen87/easy-csv-plugins/releases/download/pinyin-v0.1.0/pinyin-0.1.0-linux-x86_64-gnu"
           ]
@@ -157,7 +157,7 @@
         "linux-aarch64-gnu": {
           "file": "pinyin",
           "size": 1381160,
-          "sha256": "42e21c7d866adb73c371902040c0b72ee2ddc589f14fe54e7e9364c47b508127",
+          "sha256": "54499ab44d36e66bd8d5e078c49eed70a47269097dac2e94c7b83a993bf134e1",
           "urls": [
             "https://github.com/tansen87/easy-csv-plugins/releases/download/pinyin-v0.1.0/pinyin-0.1.0-linux-aarch64-gnu"
           ]
