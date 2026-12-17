@@ -54,6 +54,37 @@ invented:
 > The repository **must stay public**: the app downloads release assets with no
 > credentials. A private repository would require shipping a token inside the app.
 
+## Gitee mirror
+
+Everything here is mirrored to <https://gitee.com/tansen87/easy-csv-plugins>
+for users who cannot reach GitHub reliably. GitHub stays the source of truth;
+the Gitee copy is written by CI and never edited by hand.
+
+- **Code and tags** — `mirror-gitee.yml` pushes `main` and any tag Gitee does
+  not have yet on every push to `main`; `release.yml` pushes its own catalog
+  commit and the release tags it creates. Both call `scripts/mirror-gitee.sh`.
+- **Releases and assets** — at the end of `release.yml`,
+  `scripts/sync-gitee.mjs` creates/updates one Gitee release per plugin listed
+  in the freshly signed catalog (`<name>-v<version>`, same file names as on
+  GitHub) plus the `catalog-<date>` release (`catalog.json` + `.sig`), and
+  uploads the binaries from `dist/` as release attachments.
+- **Only the current catalog is kept on Gitee.** Gitee caps a release
+  attachment at **100 MB** and all attachments in one repository at **1 GB**;
+  re-uploading every historical DuckDB build (~350 MB each) would blow past
+  that. The sync therefore prunes Gitee releases the current catalog no longer
+  references before uploading. Old versions remain on GitHub. A plugin whose
+  binary exceeds 100 MB fails the sync — pick per-architecture upstream assets
+  instead of a fat universal build.
+- Both workflows need the repository secret `GITEE_TOKEN` (a Gitee personal
+  access token with `projects` scope), set with
+  `gh secret set GITEE_TOKEN`. The Gitee repo is `tansen87/easy-csv-plugins`
+  by default; override with the `GITEE_REPO` env var if it ever moves.
+
+The catalog's `urls` still point at GitHub only: the app's download host
+allowlist does not include `gitee.com`, so a Gitee URL in the catalog would be
+rejected until the app adds it. The Gitee copy is byte-identical to GitHub
+(same signed catalog, same binaries).
+
 ## Signing
 
 > **先把密钥备份掉再谈别的**:见 [`KEY-MANAGEMENT.md`](KEY-MANAGEMENT.md) —— 它是这套链路里

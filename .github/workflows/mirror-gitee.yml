@@ -1,0 +1,30 @@
+name: mirror-gitee
+
+# Keeps the Gitee mirror (https://gitee.com/tansen87/easy-csv-plugins) in step
+# with main and tags after ordinary pushes. Releases and their assets are
+# mirrored by release.yml, which also pushes its own catalog commit itself —
+# pushes made with GITHUB_TOKEN do not trigger workflows such as this one.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: mirror main + tags to Gitee
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Tags are mirrored as well, so fetch the full history and all tags.
+          fetch-depth: 0
+
+      - name: Push to Gitee
+        shell: bash
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: bash scripts/mirror-gitee.sh

@@ -22,7 +22,10 @@ DuckDB 在 2.0.0 就把 `duckdb_cli-*.zip` 换成了 `duckdb-cli-*.tar.gz`,且�
 | `scripts/stage.mjs` | — | 按平台输出 `<plugin>\t<repo>\t<tag>\t<asset>\t<member>\t<file>` |
 | `scripts/build-catalog.mjs` | — | `dist/` → catalog（`--require-all` 供 CI） |
 | `scripts/sign-catalog.mjs` | — | catalog → base64 minisign,`.sig` |
-| `.github/workflows/release.yml` | — | 唯一的发布入口 |
+| `scripts/mirror-gitee.sh` | — | 把 `HEAD` 推到 Gitee `main`,并补推 Gitee 还没有的 tag |
+| `scripts/sync-gitee.mjs` | — | 把当前 catalog 的插件 release + `catalog-<date>` 同步到 Gitee（含资产,先清理过期 release） |
+| `.github/workflows/release.yml` | — | 唯一的发布入口（末尾同步 Gitee） |
+| `.github/workflows/mirror-gitee.yml` | — | 普通 push 到 `main` 时把代码和 tag 同步到 Gitee |
 
 平台键必须是这五个,不能自造：`windows-x86_64`、`macos-aarch64`、`macos-x86_64`、
 `linux-x86_64-gnu`、`linux-aarch64-gnu`.
@@ -33,6 +36,10 @@ DuckDB 在 2.0.0 就把 `duckdb_cli-*.zip` 换成了 `duckdb-cli-*.tar.gz`,且�
 
 - `github`（xan、duckdb）→ 走 §3.
 - `cargo`（pinyin）→ 二进制在**另一个仓库**构建,先看 §5.
+
+**Gitee 上限**: 单个 release 附件 ≤100 MB、单仓库全部附件合计 ≤1 GB（免费版）.
+选上游资产时保证解压后的二进制 <100 MB；macOS 能选分架构（`osx-arm64`/`osx-amd64`）
+就不要选 universal（DuckDB 1.5.x 的 universal 是 117 MB,同步 Gitee 会直接失败）.
 
 ## 3. 更新 github 型插件（主流程）
 
@@ -114,6 +121,15 @@ gh release view <name>-v<ver> --json assets
 
 预期：`catalog.json` 里是新版本、五个平台齐全；`<name>-v<ver>` release 里资产名为
 `<name>-<ver>-<platform>[.exe]`（由 `build-catalog.mjs` 反推,不能自定义）.
+另外 Gitee（`https://gitee.com/tansen87/easy-csv-plugins`）应已有同一个 catalog 引用
+的插件 release + 新的 `catalog-<date>` release,以及同步后的 `main` 和 tag:
+
+```bash
+gh api repos/tansen87/easy-csv-plugins/releases/tags/catalog-$(date -u +%Y.%m.%d) >/dev/null
+curl -s -H "Authorization: token $GITEE_TOKEN" \
+  "https://gitee.com/api/v5/repos/tansen87/easy-csv-plugins/releases?per_page=100" \
+  | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).map(r=>r.tag_name)))"
+```
 
 ## 4. 工作流做了什么（失败时用来定位）
 
@@ -126,7 +142,11 @@ gh release view <name>-v<ver> --json assets
 4. `ajv` 按 `schema/catalog.schema.json` 校验（`urls` 必须 `https://`）；
 5. `sign-catalog.mjs` 签名；
 6. 先发各插件 release,再发 `catalog-<date>` 并 `--latest`（顺序不能反,catalog 钉的是资产 URL）；
-7. `git add -f catalog.json catalog.json.sig` 提交回 `main`（镜像用）；无变化则不产生空提交.
+7. `git add -f catalog.json catalog.json.sig` 提交回 `main`（镜像用）；无变化则不产生空提交；
+8. Gitee 镜像：`mirror-gitee.sh` 推 `HEAD → gitee/main` 并补推缺失 tag，然后 `sync-gitee.mjs`
+   先删除 Gitee 上当前 catalog 不再引用的旧 release（腾出 1 GB 配额）,再创建/更新
+   `<plugin>-v<ver>` 与 `catalog-<date>` 并上传附件（同名同大小跳过,不同则删了重传）.
+   需要仓库 secret `GITEE_TOKEN`.
 
 ## 5. cargo 型插件（pinyin）
 
@@ -144,6 +164,8 @@ gh release view <name>-v<ver> --json assets
 | `build-catalog: no staged binary for <name>/<platform>` | 该平台 stage job 失败或资产漏下 | 看 `--log-failed`,修 stage |
 | schema validate 失败 | 一般不是 catalog 的问题,而是 `plugin.json` 的 `file`/平台键非法 | 按 schema 修正后重跑 |
 | 发布成功但 app 不提示更新 | catalog release 没带 `--latest`,或版本串没变 | 检查 `gh release view --json tagName` 是否为最新 `catalog-*` |
+| `Mirror release assets to Gitee` 报 100 MB | 某平台二进制超过 Gitee 单附件上限 | 改 `plugin.json` 指向上游更小的分架构资产后重跑 |
+| Gitee step 报 401/403 | `GITEE_TOKEN` 缺失或过期 | `gh secret set GITEE_TOKEN` 后重跑 |
 
 ## 7. 不要做的事
 
@@ -161,3 +183,4 @@ gh release view <name>-v<ver> --json assets
 - [ ] commit 已推 `main`
 - [ ] `release.yml` 运行成功
 - [ ] `git pull` 后 catalog 内已是新版本
+- [ ] Gitee 上 `main`、新 tag、对应 release 附件与 GitHub 一致（只保留当前 catalog 引用的 release）
