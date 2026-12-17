@@ -58,16 +58,29 @@ invented:
 
 Everything here is mirrored to <https://gitee.com/tansen87/easy-csv-plugins>
 for users who cannot reach GitHub reliably. GitHub stays the source of truth;
-the Gitee copy is written by CI and never edited by hand.
+the Gitee copy is written by CI and by `scripts/sync-gitee.mjs`, never edited
+by hand.
 
-- **Code and tags** — `mirror-gitee.yml` pushes `main` and any tag Gitee does
-  not have yet on every push to `main`; `release.yml` pushes its own catalog
-  commit and the release tags it creates. Both call `scripts/mirror-gitee.sh`.
-- **Releases and assets** — at the end of `release.yml`,
-  `scripts/sync-gitee.mjs` creates/updates one Gitee release per plugin listed
-  in the freshly signed catalog (`<name>-v<version>`, same file names as on
-  GitHub) plus the `catalog-<date>` release (`catalog.json` + `.sig`), and
-  uploads the binaries from `dist/` as release attachments.
+- **Code and tags — automatic.** `mirror-gitee.yml` pushes `main` and any tag
+  Gitee does not have yet on every push to `main`; `release.yml` pushes its own
+  catalog commit and the release tags it creates. Both call
+  `scripts/mirror-gitee.sh`. They need the repository secret `GITEE_TOKEN`
+  (a Gitee personal access token), set with `gh secret set GITEE_TOKEN`.
+- **Releases and assets — run locally after a release.** Gitee mirrors one
+  release per plugin listed in the freshly signed catalog
+  (`<name>-v<version>`, same file names and bytes as on GitHub) plus the
+  `catalog-<date>` release (`catalog.json` + `.sig`):
+
+  ```bash
+  git pull --ff-only
+  GITEE_TOKEN=... node scripts/sync-gitee.mjs
+  ```
+
+  Inputs come from the signed catalog: a binary is taken from `dist/` when its
+  sha256 matches the catalog, otherwise downloaded from the catalog URL and
+  verified against the same sha256. This is not a GitHub Actions step because
+  uploading binaries to Gitee from GitHub-hosted runners (US) stalls past the
+  request timeout; pushing the git refs does not.
 - **Only the current catalog is kept on Gitee.** Gitee caps a release
   attachment at **100 MB** and all attachments in one repository at **1 GB**;
   re-uploading every historical DuckDB build (~350 MB each) would blow past
@@ -75,10 +88,10 @@ the Gitee copy is written by CI and never edited by hand.
   references before uploading. Old versions remain on GitHub. A plugin whose
   binary exceeds 100 MB fails the sync — pick per-architecture upstream assets
   instead of a fat universal build.
-- Both workflows need the repository secret `GITEE_TOKEN` (a Gitee personal
-  access token with `projects` scope), set with
-  `gh secret set GITEE_TOKEN`. The Gitee repo is `tansen87/easy-csv-plugins`
-  by default; override with the `GITEE_REPO` env var if it ever moves.
+- **Known gap:** Gitee's upload scanner rejects xan 0.61.0's binaries with
+  `malicious file detected and rejected` (HTTP 403). The script reports such an
+  asset as `SKIPPED`, uploads everything else, and exits non-zero; xan remains
+  available on GitHub.
 
 The catalog's `urls` still point at GitHub only: the app's download host
 allowlist does not include `gitee.com`, so a Gitee URL in the catalog would be

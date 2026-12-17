@@ -23,8 +23,8 @@ DuckDB 在 2.0.0 就把 `duckdb_cli-*.zip` 换成了 `duckdb-cli-*.tar.gz`,且�
 | `scripts/build-catalog.mjs` | — | `dist/` → catalog（`--require-all` 供 CI） |
 | `scripts/sign-catalog.mjs` | — | catalog → base64 minisign,`.sig` |
 | `scripts/mirror-gitee.sh` | — | 把 `HEAD` 推到 Gitee `main`,并补推 Gitee 还没有的 tag |
-| `scripts/sync-gitee.mjs` | — | 把当前 catalog 的插件 release + `catalog-<date>` 同步到 Gitee（含资产,先清理过期 release） |
-| `.github/workflows/release.yml` | — | 唯一的发布入口（末尾同步 Gitee） |
+| `scripts/sync-gitee.mjs` | — | 发布后在**本地**跑：按签名 catalog 把当前插件 release + `catalog-<date>`（含资产）同步到 Gitee |
+| `.github/workflows/release.yml` | — | 唯一的发布入口（末尾把代码和 tag 镜像到 Gitee） |
 | `.github/workflows/mirror-gitee.yml` | — | 普通 push 到 `main` 时把代码和 tag 同步到 Gitee |
 
 平台键必须是这五个,不能自造：`windows-x86_64`、`macos-aarch64`、`macos-x86_64`、
@@ -131,6 +131,22 @@ curl -s -H "Authorization: token $GITEE_TOKEN" \
   | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).map(r=>r.tag_name)))"
 ```
 
+### Step 8 — 把 release 资产同步到 Gitee（本地跑）
+
+```bash
+git pull --ff-only                          # 拿到 CI 回写的 catalog.json / .sig
+GITEE_TOKEN=<gitee 令牌> node scripts/sync-gitee.mjs
+```
+
+- **为什么不在 CI**：GitHub 托管 runner（美国）上传大文件到 Gitee 会卡到请求超时,所以 `release.yml`
+  只镜像代码和 tag,资产由维护者本机跑脚本同步.令牌只从环境变量传,别写进仓库.
+- 脚本以**签名 catalog** 为准：`dist/<platform>/<file>` 的 sha256 对得上就直接用,否则按 `urls[0]`
+  下载、校验 sha256 后放进系统临时缓存 `easy-csv-plugins-gitee-cache/`.
+- 先删 Gitee 上当前 catalog 不再引用的旧 release（单仓库附件合计上限 1 GB）,再创建/更新
+  `<plugin>-v<ver>` 与 `catalog-<date>` 并上传附件（同名同大小跳过,不同则删了重传）.
+- Gitee 上传扫描器会误杀个别二进制（xan 0.61.0 各平台均 403 `malicious file detected and rejected`）：
+  脚本记 `SKIPPED`、其余继续,最后退出码 1 并列出缺口.看到它不代表脚本坏了.
+
 ## 4. 工作流做了什么（失败时用来定位）
 
 `stage` ×5 → `publish`：
@@ -143,10 +159,8 @@ curl -s -H "Authorization: token $GITEE_TOKEN" \
 5. `sign-catalog.mjs` 签名；
 6. 先发各插件 release,再发 `catalog-<date>` 并 `--latest`（顺序不能反,catalog 钉的是资产 URL）；
 7. `git add -f catalog.json catalog.json.sig` 提交回 `main`（镜像用）；无变化则不产生空提交；
-8. Gitee 镜像：`mirror-gitee.sh` 推 `HEAD → gitee/main` 并补推缺失 tag，然后 `sync-gitee.mjs`
-   先删除 Gitee 上当前 catalog 不再引用的旧 release（腾出 1 GB 配额）,再创建/更新
-   `<plugin>-v<ver>` 与 `catalog-<date>` 并上传附件（同名同大小跳过,不同则删了重传）.
-   需要仓库 secret `GITEE_TOKEN`.
+8. Gitee 代码镜像：`mirror-gitee.sh` 推 `HEAD → gitee/main` 并补推缺失 tag（需要仓库 secret
+   `GITEE_TOKEN`）. release 资产不在 CI 里传,由 §3 Step 8 在本地同步.
 
 ## 5. cargo 型插件（pinyin）
 
@@ -165,8 +179,9 @@ curl -s -H "Authorization: token $GITEE_TOKEN" \
 | `build-catalog: no staged binary for <name>/<platform>` | 该平台 stage job 失败或资产漏下 | 看 `--log-failed`,修 stage |
 | schema validate 失败 | 一般不是 catalog 的问题,而是 `plugin.json` 的 `file`/平台键非法 | 按 schema 修正后重跑 |
 | 发布成功但 app 不提示更新 | catalog release 没带 `--latest`,或版本串没变 | 检查 `gh release view --json tagName` 是否为最新 `catalog-*` |
-| `Mirror release assets to Gitee` 报 100 MB | 某平台二进制超过 Gitee 单附件上限 | 改 `plugin.json` 指向上游更小的分架构资产后重跑 |
-| Gitee step 报 401/403 | `GITEE_TOKEN` 缺失或过期 | `gh secret set GITEE_TOKEN` 后重跑 |
+| `sync-gitee.mjs` 报某附件超过 100 MB | 某平台二进制超过 Gitee 单附件上限 | 改 `plugin.json` 指向上游更小的分架构资产后重跑 |
+| `sync-gitee.mjs` 报 `SKIPPED ... malicious file detected` | Gitee 上传扫描误杀该二进制 | 无配置可绕；确认是误报后记录缺口（其余资产已同步）,或向 Gitee 申诉 |
+| Gitee step / 脚本报 401/403 | `GITEE_TOKEN` 缺失或过期 | CI：`gh secret set GITEE_TOKEN`；本地：重新导出 `GITEE_TOKEN` |
 
 ## 7. 不要做的事
 
@@ -184,4 +199,4 @@ curl -s -H "Authorization: token $GITEE_TOKEN" \
 - [ ] commit 已推 `main`
 - [ ] `release.yml` 运行成功
 - [ ] `git pull` 后 catalog 内已是新版本
-- [ ] Gitee 上 `main`、新 tag、对应 release 附件与 GitHub 一致（只保留当前 catalog 引用的 release）
+- [ ] 本地跑过 `sync-gitee.mjs`：Gitee 上 `main`、新 tag、对应 release 附件与 GitHub 一致（只保留当前 catalog 引用的 release；被 Gitee 扫描误杀的见脚本输出）

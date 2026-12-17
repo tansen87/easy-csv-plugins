@@ -217,8 +217,6 @@ jobs:
         run: |
           set -euo pipefail
           tag="catalog-$(date -u +%Y.%m.%d)"
-          # Hand the same tag to the Gitee mirror step below.
-          echo "CATALOG_TAG=$tag" >> "$GITHUB_ENV"
           gh release create "$tag" --latest --title "catalog $tag" \
             --notes "Signed plugin catalog. Fetch: /releases/latest/download/catalog.json" \
             catalog.json catalog.json.sig 2>/dev/null \
@@ -250,9 +248,12 @@ jobs:
           git push origin HEAD:main
 
       # --- Gitee mirror ------------------------------------------------------
-      # Gitee (https://gitee.com/tansen87/easy-csv-plugins) is a full mirror:
-      # the same code and tags, plus the releases the catalog above points at.
-      # Code first — Gitee release creation expects the tag to exist already.
+      # Gitee (https://gitee.com/tansen87/easy-csv-plugins) mirrors the code,
+      # the tags and — via scripts/sync-gitee.mjs run locally after the release
+      # — the releases the catalog points at. Only the git side runs here:
+      # uploading binaries to Gitee from GitHub-hosted runners (US) stalls past
+      # the request timeout, so release assets are synced from the maintainer's
+      # machine (AGENTS.md Step 8).
       #
       # Runs even when the catalog step above found nothing to commit: a re-run
       # must still repair the Gitee side, and HEAD then simply mirrors main.
@@ -264,12 +265,3 @@ jobs:
           set -euo pipefail
           git fetch --tags origin
           bash scripts/mirror-gitee.sh
-
-      # Keeps only the releases the *current* catalog references — older ones
-      # are pruned first to stay under Gitee's 1 GB per-repository attachment
-      # cap. See scripts/sync-gitee.mjs for the details.
-      - name: Mirror release assets to Gitee
-        shell: bash
-        env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
-        run: node scripts/sync-gitee.mjs
